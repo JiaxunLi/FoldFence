@@ -125,6 +125,18 @@ test "json failures are reported, never a partial plan" {
 }
 
 ///|
+test "witness ties use lexical order even across lengths" {
+  let p = fixture()
+  let rows = [
+    item("old", "x", 1L, 2L, 9L),
+    item("s3", "x", 7L, 11L, 13L),
+    item("s13", "x", 7L, 12L, 14L),
+  ]
+  let f = split({ ..p, samples: rows, })[0]
+  assert_true(f.excluded[0].overlap_with == Some("s13"))
+}
+
+///|
 test "duplicate samples are rejected" {
   let p = fixture()
   p.samples.push(p.samples[0])

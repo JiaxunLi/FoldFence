@@ -36,7 +36,7 @@ fn validate(plan : Plan) -> Unit raise {
 fn earlier(best : Sample?, row : Sample) -> Sample {
   match best {
     Some(old) if old.start < row.start ||
-      (old.start == row.start && old.id <= row.id) => old
+      (old.start == row.start && old.id.lexical_compare(row.id) <= 0) => old
     _ => row
   }
 }
