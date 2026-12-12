@@ -1,0 +1,7 @@
+/_build/
+/target/
+/.mooncakes/
+/web/foldfence.mjs
+/dist/
+*.tmp
+.DS_Store

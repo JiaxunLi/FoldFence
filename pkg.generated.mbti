@@ -1,0 +1,66 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "JiaxunLi/foldfence"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn run_json(String) -> String
+
+pub fn split(Plan) -> Array[Fold] raise
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.ToJson)
+pub(all) struct Exclusion {
+  id : String
+  reasons : Array[String]
+  overlap_with : String?
+  group_with : String?
+}
+
+#derive(Eq, @json.ToJson)
+pub(all) struct Fold {
+  window : Window
+  train : Array[String]
+  test_ids : Array[String]
+  future : Array[String]
+  excluded : Array[Exclusion]
+  usable : Bool
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Plan {
+  samples : Array[Sample]
+  windows : Array[Window]
+  policy : Policy
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Policy {
+  gap : Int64
+  lookback : Int64
+  purge : String
+  isolate : Bool
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Sample {
+  id : String
+  group : String
+  start : Int64
+  at : Int64
+  ready : Int64
+}
+
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Window {
+  cut : Int64
+  until : Int64
+}
+
+// Type aliases
+
+// Traits

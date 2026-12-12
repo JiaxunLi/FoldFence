@@ -1,0 +1,13 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "JiaxunLi/foldfence/bridge"
+
+// Values
+pub fn invoke(String) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
