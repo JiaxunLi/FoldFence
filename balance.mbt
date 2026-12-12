@@ -96,6 +96,7 @@ pub fn balanced_windows(
 /// Wire callers must choose exactly one mode. Validate object keys so
 /// a misspelled optional-looking field never silently changes a split.
 fn decode_plan(raw : Json) -> Plan raise {
+  check_schema(raw)
   guard raw is Object(obj) else { fail("expected a plan object") }
   guard obj.contains("windows") != obj.contains("balance") else {
     fail("specify exactly one of windows or balance")

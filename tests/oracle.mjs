@@ -94,6 +94,9 @@ for(let i=0;i<300;i++) {
 console.log("300 balanced plans matched exhaustive search");
 
 const bad = [
+  {...example, policy:{...example.policy,isloate:true}},
+  {...example, samples:[{...example.samples[0],at:"1_0"}]},
+  {...example, windows:[{cut:"0xA",until:"15"}]},
   {...example, windows:[]},
   {...example, balance:{first:"0",until:"30",parts:2}},
   {...example, windows:[{cut:"0",until:"1"},{cut:"0",until:"2"}]},
