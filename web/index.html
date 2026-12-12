@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FoldFence · 时间序列切分实验室</title>
+<style>
+:root{--ink:#202e39;--soft:#62717b;--line:#d5dddf;--green:#087359;--red:#bc4b28;--blue:#415ab4}
+*{box-sizing:border-box}
+body{background:#f6f7f4;color:var(--ink);font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main,header,footer{width:min(1120px,94%);margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:22px 0;border-bottom:1px solid var(--line)}
+b.brand{display:flex;align-items:center;gap:10px;letter-spacing:-1px;font-size:24px}
+.brand i{display:inline-block;width:32px;height:28px;background:linear-gradient(90deg,#127b61 36%,transparent 36% 47%,#127b61 47% 65%,transparent 65% 76%,#435db8 76%);transform:skew(-15deg)}
+small,footer{font-size:13px;color:var(--soft)}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.02em;margin:26px 0 4px}
+p{margin:0 0 18px;color:var(--soft)}
+nav,.bar,section,.row,.key{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+section{justify-content:space-between;margin-bottom:16px}
+button,select,input,textarea{color:var(--ink);background:white;font:inherit;border:1px solid #becacb;border-radius:7px;padding:7px 11px}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--green);color:var(--green)}
+button.accent{background:var(--green);color:white;border:1px solid var(--green)}
+.bar{padding:14px 16px;border-radius:11px;background:#e9efed;gap:12px 24px}
+.bar label{display:flex;align-items:center;gap:8px;font-weight:500;font-size:14px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+input[type=text]{width:78px}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0;gap:10px}
+.stat>div{padding-left:15px;border-left:3px solid currentColor}
+.stat strong{font:600 29px/1.1 ui-monospace,Consolas,monospace;display:block}
+.train{color:var(--green)}.drop{color:var(--red)}.eval{color:var(--blue)}.future{color:#72808b}
+article{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:102px minmax(180px,1fr) 29%;padding:0 20px;min-height:36px;gap:16px;border-bottom:1px solid #eef0ee;font-size:14px}
+.row:last-child{border-bottom:0}.row:hover{background:#f8faf8}
+.row.hd{background:#fafbf9;font-size:13px;color:var(--soft);min-height:42px}
+.code{font-family:Consolas,monospace;font-weight:600;overflow-wrap:anywhere}
+.track{height:100%;position:relative;min-height:36px;background:repeating-linear-gradient(to right,#edf1f0 0 1px,transparent 1px 10%)}
+.track i,.track span{display:block;position:absolute}
+.zone{background:#e8ecff9c;top:0;bottom:0;border-left:2px solid #576bd3;border-right:1px dashed #aab6e4}
+.line{height:7px;top:calc(50% - 3px);background:currentColor;border-radius:4px;opacity:.7}
+.line.earlier{opacity:.27}.dot{width:11px;height:11px;top:calc(50% - 5px);background:currentColor;border:1px solid white;border-radius:50%;transform:translateX(-50%)}
+.tick{top:calc(50% - 10px);transform:translateX(-50%);font:13px Consolas,monospace;color:var(--blue);background:white}
+.detail{font-size:13px;overflow-wrap:anywhere;padding:6px 0}
+.key{justify-content:space-between;margin:10px 0 15px}
+#status{margin-top:10px;font-weight:600}
+textarea{width:100%;font:14px/1.5 Consolas,monospace;padding:14px;margin:10px 0;resize:vertical}
+details{margin:18px 0}summary{cursor:pointer;font-weight:600}
+footer{padding:8px 0 30px;border-top:1px solid var(--line)}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:760px){header{gap:10px;flex-wrap:wrap}.row{grid-template-columns:58px minmax(95px,1fr) 33%;padding:0 9px;gap:8px}.stat>div{padding-left:7px}.stat small{font-size:12px}.stat strong{font-size:23px}.hd{font-size:12px}.bar{gap:10px}}
+</style></head>
+<body>
+<header><b class="brand"><i></i>FoldFence</b><nav><button id="demo">还原示例</button><button id="save" class="accent">导出切分报告 ↓</button></nav></header>
+<main>
+<h1>训练集里，有多少条记录提前看到了答案？</h1>
+<section><small>示例 · 三个观测站的延迟标签。选择预测窗口，检查训练时能否使用每条记录。</small>
+<label>测试窗口 <select id="fold"></select></label></section>
+<div class="bar">
+<label>重叠检查<select id="purge"><option value="group">同组</option><option value="global">全局</option><option value="none">关闭</option></select></label>
+<label>额外间隔<input id="gap" type="text" inputmode="numeric"></label>
+<label>历史跨度<input id="lookback" type="text" inputmode="numeric" title="0 表示不限"></label>
+<label><input type="checkbox" id="isolate">排除测试组</label>
+</div>
+<div id="status" aria-live="polite"></div>
+<div class="stat" id="stats"></div>
+<article id="table" aria-label="逐样本时间线"></article>
+<small class="key"><span>浅色线为观测期，圆点为预测时刻，深色线延至标签可用时刻。蓝带为测试窗口。</span><span>历史跨度 0 表示不限 · 数据仅在本机处理</span></small>
+<details id="editor"><summary>换用自己的数据 · JSON</summary>
+<p>所有时间和时长使用同一单位的十进制整数字符串。可将 windows 替换为 "balance":{"first":"10","until":"18","parts":2}，按样本量自动分折。演示页最多 2,000 条记录、40 折，较大数据请使用命令行。</p>
+<textarea id="plan" rows="13" spellcheck="false" aria-label="输入 JSON"></textarea>
+<nav><button id="apply" class="accent">应用数据</button><small id="changed"></small></nav></details>
+</main><footer>
+<details><summary>如何读报告</summary><p>标签未到表示预测时答案尚未揭晓。间隔不足表示答案已经揭晓，但离本次预测太近。重叠表示观测到标签可用的区间与测试行有交集，箭头指向一条可复核的测试记录。同组排除适合评估从未见过的新站点。是否需要禁止复用历史特征，取决于具体的验证目标。</p></details>
+<small>FoldFence · MoonBit 计算内核 · MIT · AI 辅助开发</small><details><summary>许可与来源</summary><pre><!--LICENSES--></pre></details></footer>
+<script>
+"use strict";
+const run = (() => { /*ENGINE*/ })();
+const sample = /*EXAMPLE*/;
+const el = id => document.getElementById(id);
+const elem = (tag,cls,label) => {const v=document.createElement(tag);v.className=cls;if(label!==undefined)v.textContent=label;return v};
+const fmt = p => JSON.stringify(p,null,2);
+let data,result;
+function reject(msg) {
+  el("stats").replaceChildren();el("table").replaceChildren();
+  el("save").disabled=true;el("status").className="drop";el("status").textContent=msg;
+}
+function check(text,reset) {
+  try {
+    const raw=JSON.parse(text);
+    if(!Array.isArray(raw?.samples)||raw.samples.length>2000||raw.windows?.length>40||raw.balance?.parts>40)throw Error("请检查 samples 数组或使用命令行处理大型数据。");
+    const answer=JSON.parse(run(text));
+    if(answer.error)throw Error(answer.error);
+    const cur=reset?0:el("fold").selectedIndex;
+    data=raw;result=answer;
+    el("fold").replaceChildren(...answer.folds.map((f,i)=>new Option((i+1)+" · ["+f.window.cut+", "+f.window.until+")",i)));
+    el("fold").selectedIndex=Math.max(0,cur);
+    for(const k of ["purge","gap","lookback"])el(k).value=raw.policy[k];
+    el("isolate").checked=raw.policy.isolate;
+    el("plan").value=fmt(data);el("changed").textContent="";
+    el("save").disabled=false;draw();
+  }catch(e){reject("请检查输入 · "+e.message)}
+}
+function draw(){
+  if(!result||el("save").disabled)return;
+  const f=result.folds[Number(el("fold").value)], m=new Map();
+  const names={expired:"超出历史跨度",unavailable:"标签未到",gap:"间隔不足",overlap:"重叠",group:"同组"};
+  const parts=[["train","可训练",f.train],["drop","已排除",f.excluded],["eval","测试",f.test_ids],["future","未来",f.future]];
+  const stats=el("stats");stats.replaceChildren();
+  for(const [cls,title,rows] of parts){
+    const metric=elem("div",cls);metric.append(elem("strong","",rows.length),elem("small","",title));stats.append(metric);
+    for(const r of rows)if(cls==="drop"){
+      const text=r.reasons.map(k=>names[k]+(k==="overlap"?" → "+r.overlap_with:k==="group"?" → "+r.group_with:"")).join(" · ");
+      m.set(r.id,[cls,text]);
+    }else m.set(r,[cls,title]);
+  }
+  const st=el("status");st.className=f.usable?"train":"drop";
+  st.textContent=f.usable?"按预测时间初选 "+(f.train.length+f.excluded.length)+" 条，经检查保留 "+f.train.length+" 条。":"本折不可用，训练集或测试集为空。";
+  const {cut,until}=f.window;
+  let min=BigInt(cut),max=BigInt(until);
+  for(const s of data.samples){if(BigInt(s.start)<min)min=BigInt(s.start);if(BigInt(s.ready)>max)max=BigInt(s.ready)}
+  const pct=t=>100*Number(BigInt(t)-min)/Number(max-min);
+  const mark=(t,cls,x,y)=>{const b=elem("i",cls);b.style.left=pct(x)+"%";if(y!==undefined)b.style.width=(pct(y)-pct(x))+"%";t.append(b);return b};
+  const table=el("table"),head=elem("div","row hd"),scale=elem("div","track");table.replaceChildren(head);
+  head.append(elem("span","","记录 / 组"),scale,elem("span","","去向与原因"));
+  for(const x of [cut,until]){const tick=mark(scale,"tick",x);tick.textContent=String(x).length<=9?x:(x===cut?"开始":"结束");tick.title=x}
+  for(const s of data.samples){
+    const [cls,why]=m.get(s.id),row=elem("div","row "+cls),track=elem("div","track");
+    row.title="观测 "+s.start+" · 预测 "+s.at+" · 标签可用 "+s.ready;
+    mark(track,"zone",cut,until);mark(track,"line earlier",s.start,s.at);mark(track,"line",s.at,s.ready);mark(track,"dot",s.at);
+    row.append(elem("span","code",s.id+" / "+s.group),track,elem("span","detail",why));table.append(row);
+  }
+}
+function options(){
+  if(!data)return;
+  const next=structuredClone(data);
+  for(const k of ["gap","lookback","purge"])next.policy[k]=el(k).value;
+  next.policy.isolate=el("isolate").checked;
+  check(fmt(next),false);
+}
+for(const k of ["purge","gap","lookback","isolate"])el(k).onchange=options;
+el("fold").onchange=draw;
+el("plan").oninput=()=>{el("changed").textContent="编辑尚未应用";el("save").disabled=true;for(const k of ["purge","gap","lookback","isolate","fold"])el(k).disabled=true};
+function load(text){for(const k of ["purge","gap","lookback","isolate","fold"])el(k).disabled=false;check(text,true)}
+el("demo").onclick=()=>load(fmt(sample));
+el("apply").onclick=()=>load(el("plan").value);
+el("save").onclick=()=>{const a=elem("a","");a.href=URL.createObjectURL(new Blob([fmt({plan:data,...result})],{type:"application/json"}));a.download="foldfence-report.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+load(fmt(sample));
+</script></body></html>

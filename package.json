@@ -1,0 +1,12 @@
+{
+  "name": "foldfence",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "moon build --target js --release && node scripts/pack.mjs",
+    "test": "moon test --target wasm-gc && moon test --target js && npm run build && node tests/oracle.mjs",
+    "demo": "node cli.mjs examples/stations.json"
+  }
+}
