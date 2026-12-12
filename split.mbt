@@ -130,7 +130,7 @@ pub fn split(plan : Plan) -> Array[Fold] raise {
 pub fn run_json(input : String) -> String {
   try {
     let raw = @json.parse(input, reject_duplicate_keys=true)
-    let plan : Plan = @json.from_json(raw)
+    let plan = decode_plan(raw)
     let folds = split(plan)
     let response : Json = { "folds": @json.to_json(folds) }
     response.stringify()

@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn balanced_windows(Array[Sample], Balance) -> Array[Window] raise
+
 pub fn run_json(String) -> String
 
 pub fn split(Plan) -> Array[Fold] raise
@@ -13,6 +15,13 @@ pub fn split(Plan) -> Array[Fold] raise
 // Errors
 
 // Types and methods
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Balance {
+  first : Int64
+  until : Int64
+  parts : Int32
+}
+
 #derive(Eq, @json.ToJson)
 pub(all) struct Exclusion {
   id : String
